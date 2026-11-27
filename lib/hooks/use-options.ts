@@ -1,10 +1,7 @@
 import { useMemo } from "react";
-import { get } from "@/helper/object";
-import { Service, useQuery, UseQueryOptions } from "./use-query";
+import { get } from "../helper/object";
 
-interface UseOptionsConfig<TParams, TData> extends UseQueryOptions<TParams, TData> {
-	/** 点号分隔路径，定位响应中的数组（如 "res.list"） */
-	listPath: string;
+interface UseOptionsConfig {
 	/** 映射为 option.label 的字段路径（如 "name"） */
 	labelPath: string;
 	/** 映射为 option.value 的字段路径（如 "id"） */
@@ -17,40 +14,30 @@ export interface OptionItem {
 }
 
 export type OptionsItem = OptionItem;
-export type OptionsMap = Record<string, OptionItem>;
 
 /**
- * 获取下拉选项的 hook — 在 useQuery 基础上自动提取并转换为 {label, value}[] 格式
+ * 将数组转换为下拉选项，并按 value 索引选项和原始数据
  *
  * @example
- * const { data, options, optionsMap, loading, run } = useOptions(apiGetBlueWhaleSystem, {
- *   listPath: 'res.list',
- *   labelPath: 'name',
- *   valuePath: 'id',
+ * const { data, loading, run } = useQuery(apiGetBlueWhaleSystem, {
  *   defaultParams: { pageSize: 0 },
  * });
+ * const { options, optionsMap } = useOptions(data?.res?.list, {
+ *   labelPath: 'name',
+ *   valuePath: 'id',
+ * });
  *
- * // data       → ApiRowsResponse<CmdbCI<BlueWhaleSystemDTO>>  原始类型完整保留
  * // options    → { label: string; value: string }[]
- * // optionsMap → Record<string, { label: string; value: string }>
+ * // optionsMap    → Record<string, 原始数组元素类型>
  */
-export const useOptions = <TData, TParams = void>(
-	api: Service<TData, TParams>,
-	config: UseOptionsConfig<TParams, TData>
-) => {
-	const { listPath, labelPath, valuePath, ...queryOptions } = config;
-	const queryResult = useQuery(api, queryOptions);
-	const { data } = queryResult;
+export const useOptions = <TItem extends object>(list: TItem[] | undefined, config: UseOptionsConfig) => {
+	const { labelPath, valuePath } = config;
 
-	const { options, optionsMap } = useMemo(() => {
+	return useMemo(() => {
 		const _options: OptionItem[] = [];
-		const _map: OptionsMap = {};
+		const _optionsMap: Record<string, TItem> = {};
 
-		if (!data) return { options: _options, optionsMap: _map };
-
-		const list = get(data, listPath);
-
-		if (!Array.isArray(list)) return { options: _options, optionsMap: _map };
+		if (!Array.isArray(list)) return { options: _options, optionsMap: _optionsMap };
 
 		for (const item of list) {
 			const opt: OptionItem = {
@@ -58,11 +45,9 @@ export const useOptions = <TData, TParams = void>(
 				value: String(get(item, valuePath) ?? ""),
 			};
 			_options.push(opt);
-			_map[opt.value] = opt;
+			_optionsMap[opt.value] = item;
 		}
 
-		return { options: _options, optionsMap: _map };
-	}, [data]);
-
-	return { ...queryResult, options, optionsMap };
+		return { options: _options, optionsMap: _optionsMap };
+	}, [list, labelPath, valuePath]);
 };

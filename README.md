@@ -27,7 +27,7 @@ yarn add @akira1ce/r-hooks
 
 - **[useRequest](/docs/en/use-request.md)** - General request management, supports polling
 - **[useQuery](/docs/en/use-query.md)** - Async data fetching with loading/error states
-- **[useOptions](/docs/en/use-options.md)** - Dropdown options extraction from API responses, returns `{ label, value }[]`
+- **[useOptions](/docs/en/use-options.md)** - Array-to-options mapping, returns `options` and `optionsMap`
 - **[useXStream](/docs/en/use-x-stream.md)** - Stream-based request handling
 - **[useLoop](/docs/en/use-loop.md)** - Polling with retry and manual start/stop
 - **[useWebSocket](/docs/en/use-web-socket.md)** - WebSocket with auto-reconnect, heartbeat, and offline message queuing

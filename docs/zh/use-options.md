@@ -1,11 +1,11 @@
 # useOptions
 
-基于 `useQuery` 的 React Hook，自动从 API 响应中提取数组并转换为 `{ label, value }[]` 格式 — 适用于填充下拉菜单、选择器和自动完成组件。
+将数组转换为下拉选项，并提供原始数据的 value 索引。可与 `useQuery` 组合，也可直接使用本地数据。
 
 ## 用法
 
 ```typescript
-import { useOptions } from 'r-hooks'
+import { useOptions, useQuery } from '@akira1ce/r-hooks'
 
 interface SystemDTO {
   id: number
@@ -24,11 +24,12 @@ const SystemSelect = () => {
     // 响应结构: { res: { list: SystemDTO[], total: number } }
   }
 
-  const { options, optionsMap, data, loading, run } = useOptions(fetchSystems, {
-    listPath: 'res.list',
+  const { data, loading, run } = useQuery(fetchSystems, {
+    defaultParams: { pageSize: 0 },
+  })
+  const { options, optionsMap } = useOptions(data?.res?.list, {
     labelPath: 'name',
     valuePath: 'id',
-    defaultParams: { pageSize: 0 },
   })
 
   return (
@@ -52,16 +53,17 @@ const SearchableSelect = () => {
     // 响应结构: { data: { items: SystemDTO[] } }
   }
 
-  const { options, optionsMap, loading, run } = useOptions(searchSystems, {
-    listPath: 'data.items',
-    labelPath: 'name',
-    valuePath: 'id',
+  const { data, loading, run } = useQuery(searchSystems, {
     manual: true,
     defaultData: { data: { items: [] } },
   })
+  const { options, optionsMap } = useOptions(data?.data?.items, {
+    labelPath: 'name',
+    valuePath: 'id',
+  })
 
   // 通过 value 快速查找对应选项
-  const selectedOption = optionsMap['42']
+  const selectedSystem = optionsMap['42']
 
   return (
     <div>
@@ -85,42 +87,25 @@ const SearchableSelect = () => {
 
 ### 参数
 
-| 属性   | 说明                   | 类型                              | 默认值 |
-| ------ | ---------------------- | --------------------------------- | ------ |
-| api    | 要执行的异步函数       | `Service<TData, TParams>`         | `-`    |
-| config | 提取与请求的配置项     | `UseOptionsConfig<TParams, TData>` | `-`    |
+| 属性   | 说明                                   | 类型                   |
+| ------ | -------------------------------------- | ---------------------- |
+| list   | 原始数组；未提供或非数组输入返回空集合 | `TItem[] \| undefined` |
+| config | 映射字段路径                           | `UseOptionsConfig`     |
 
 #### UseOptionsConfig
 
-| 属性      | 说明                                  | 类型     | 默认值 |
-| --------- | ------------------------------------- | -------- | ------ |
-| listPath  | 响应中数组字段的点号分隔路径          | `string` | `-`    |
-| labelPath | 映射为 `option.label` 的字段路径      | `string` | `-`    |
-| valuePath | 映射为 `option.value` 的字段路径      | `string` | `-`    |
-
-继承自 `UseQueryOptions` 的所有选项：
-
-| 属性          | 说明               | 类型      | 默认值      |
-| ------------- | ------------------ | --------- | ----------- |
-| manual        | 是否手动触发请求   | `boolean` | `false`     |
-| defaultParams | API 调用的默认参数 | `TParams` | `{}`        |
-| defaultData   | 默认数据值         | `TData`   | `undefined` |
+| 属性      | 说明                             | 类型     |
+| --------- | -------------------------------- | -------- |
+| labelPath | 映射为 `option.label` 的字段路径 | `string` |
+| valuePath | 映射为 `option.value` 的字段路径 | `string` |
 
 ### 返回值
 
-| 属性        | 说明                              | 类型                                          |
-| ----------- | --------------------------------- | --------------------------------------------- |
-| data        | API 返回的原始响应数据            | `TData`                                       |
-| loading     | 请求是否进行中                    | `boolean`                                     |
-| error       | 请求失败时的错误对象              | `Error \| null`                               |
-| run         | 手动触发请求的函数                | `(params?: TParams) => Promise<void>`         |
-| params      | 当前使用的请求参数                | `TParams`                                     |
-| options     | 标准化后的 `{ label, value }` 数组 | `OptionItem[]`                                |
-| optionsMap  | 以 value 为键的选项映射表          | `Record<string, OptionItem>`                  |
+| 属性       | 说明                                          | 类型                    |
+| ---------- | --------------------------------------------- | ----------------------- |
+| options    | 标准化的选项数组                              | `OptionItem[]`          |
+| optionsMap | 以 value 为键的原始数据映射，保留原始元素引用 | `Record<string, TItem>` |
 
-#### OptionItem
+label 和 value 都会转换为字符串，缺失字段转换为 `''`。重复 value 会覆盖`optionsMap` 中先前的条目，`options` 则保留所有元素。更新数据时应替换数组或发生变化的元素，避免原地修改导致缓存不更新。
 
-| 属性  | 说明           | 类型     |
-| ----- | -------------- | -------- |
-| label | 选项的展示文本 | `string` |
-| value | 选项的唯一标识 | `string` |
+迁移：将 `useOptions(api, config)` 改为 `useQuery(api, queryOptions)` 与 `useOptions(data?.res?.list, { labelPath, valuePath })` 的组合。请求状态从 `useQuery` 获取，移除 `listPath`。

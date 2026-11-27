@@ -1,11 +1,11 @@
 # useOptions
 
-A React hook built on top of `useQuery` that automatically extracts and transforms API response data into `{ label, value }[]` format — ideal for populating dropdowns, select menus, and autocomplete components.
+A React hook that transforms an array into options, with a map for original items. Compose it with `useQuery` or pass local data directly.
 
 ## usage
 
 ```typescript
-import { useOptions } from 'r-hooks'
+import { useOptions, useQuery } from '@akira1ce/r-hooks'
 
 interface SystemDTO {
   id: number
@@ -24,11 +24,12 @@ const SystemSelect = () => {
     // Response shape: { res: { list: SystemDTO[], total: number } }
   }
 
-  const { options, optionsMap, data, loading, run } = useOptions(fetchSystems, {
-    listPath: 'res.list',
+  const { data, loading, run } = useQuery(fetchSystems, {
+    defaultParams: { pageSize: 0 },
+  })
+  const { options, optionsMap } = useOptions(data?.res?.list, {
     labelPath: 'name',
     valuePath: 'id',
-    defaultParams: { pageSize: 0 },
   })
 
   return (
@@ -52,16 +53,17 @@ const SearchableSelect = () => {
     // Response shape: { data: { items: SystemDTO[] } }
   }
 
-  const { options, optionsMap, loading, run } = useOptions(searchSystems, {
-    listPath: 'data.items',
-    labelPath: 'name',
-    valuePath: 'id',
+  const { data, loading, run } = useQuery(searchSystems, {
     manual: true,
     defaultData: { data: { items: [] } },
   })
+  const { options, optionsMap } = useOptions(data?.data?.items, {
+    labelPath: 'name',
+    valuePath: 'id',
+  })
 
   // Quickly look up an option by its value
-  const selectedOption = optionsMap['42']
+  const selectedSystem = optionsMap['42']
 
   return (
     <div>
@@ -85,42 +87,25 @@ const SearchableSelect = () => {
 
 ### params
 
-| Property | Description                          | Type                              | Default |
-| -------- | ------------------------------------ | --------------------------------- | ------- |
-| api      | The async function to execute        | `Service<TData, TParams>`         | `-`     |
-| config   | Configuration for extraction + query | `UseOptionsConfig<TParams, TData>` | `-`     |
+| Property | Description                                                     | Type                   |
+| -------- | --------------------------------------------------------------- | ---------------------- |
+| list     | Source array; absent or invalid input returns empty collections | `TItem[] \| undefined` |
+| config   | Field paths for mapping                                         | `UseOptionsConfig`     |
 
 #### UseOptionsConfig
 
-| Property | Description                                      | Type      | Default |
-| -------- | ------------------------------------------------ | --------- | ------- |
-| listPath | Dot-separated path to the array in the response  | `string`  | `-`     |
-| labelPath | Field path to use as `option.label`             | `string`  | `-`     |
-| valuePath | Field path to use as `option.value`             | `string`  | `-`     |
-
-Inherits all options from `UseQueryOptions`:
-
-| Property      | Description                             | Type      | Default     |
-| ------------- | --------------------------------------- | --------- | ----------- |
-| manual        | Whether to manually trigger the request | `boolean` | `false`     |
-| defaultParams | Default parameters for the API call     | `TParams` | `{}`        |
-| defaultData   | Default data value                      | `TData`   | `undefined` |
+| Property  | Description                   | Type     |
+| --------- | ----------------------------- | -------- |
+| labelPath | Field path for `option.label` | `string` |
+| valuePath | Field path for `option.value` | `string` |
 
 ### return
 
-| Property    | Description                                  | Type                                          |
-| ----------- | -------------------------------------------- | --------------------------------------------- |
-| data        | The raw response data from the API           | `TData`                                       |
-| loading     | Whether the request is in progress           | `boolean`                                     |
-| error       | Error object if the request failed           | `Error \| null`                               |
-| run         | Function to manually trigger the request     | `(params?: TParams) => Promise<void>`         |
-| params      | Current parameters used for the request      | `TParams`                                     |
-| options     | Normalized array of `{ label, value }` items | `OptionItem[]`                                |
-| optionsMap  | Key-value map keyed by option value          | `Record<string, OptionItem>`                  |
+| Property   | Description                                                  | Type                    |
+| ---------- | ------------------------------------------------------------ | ----------------------- |
+| options    | Normalized options                                           | `OptionItem[]`          |
+| optionsMap | Original items keyed by value; item references are preserved | `Record<string, TItem>` |
 
-#### OptionItem
+Labels and values are converted to strings; missing fields become `''`. Duplicate values overwrite earlier entries in `optionsMap`, while `options` retains every item. Replace the array or changed items rather than mutating them in place so memoization can update.
 
-| Property | Description             | Type     |
-| -------- | ----------------------- | -------- |
-| label    | Display text for the option | `string` |
-| value    | Unique identifier for the option | `string` |
+Migration: replace `useOptions(api, config)` with `useQuery(api, queryOptions)` and `useOptions(data?.res?.list, { labelPath, valuePath })`. Request state comes from `useQuery`; `listPath` is removed.
