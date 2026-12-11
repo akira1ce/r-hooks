@@ -21,8 +21,7 @@
 		"test:package": "npm run build && node --test tests/package-exports.test.mjs",
 		"lint": "eslint src --ext .ts,.tsx",
 		"format": "prettier --write .",
-		"generate-docs": "node scripts/generate-docs.js",
-		"generate-hook": "node scripts/generate-hook.js"
+		"generate-docs": "node scripts/generate-docs.js"
 	},
 	"keywords": [
 		"react",

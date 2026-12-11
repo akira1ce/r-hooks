@@ -1,8 +1,10 @@
+export { createEventEmitter, type EventEmitter } from "./helper/event-emitter";
 export { use } from "./hooks/use";
 export { useAutoScroll } from "./hooks/use-auto-scroll";
 export { useClickAway } from "./hooks/use-click-away";
 export { useControl } from "./hooks/use-control";
 export { useDeepEffect } from "./hooks/use-deep-effect";
+export { useEventEmitter } from "./hooks/use-event-emitter";
 export { useEventListener } from "./hooks/use-event-listener";
 export { useLeast } from "./hooks/use-least";
 export { useMemoizedFn } from "./hooks/use-memoized-fn";
