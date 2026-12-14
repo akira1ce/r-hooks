@@ -81,6 +81,10 @@ const Counter = () => {
 - **[useLockBodyScroll](/docs/en/use-lock-body-scroll.md)** - Locks or unlocks body scrolling
 - **[useMos](/docs/en/use-mos.md)** - Tracks mouse movement over an element, returns detailed mouse and element info
 
+## Docs
+
+- **[createEventEmitter](/docs/en/use-event-emitter.md#event-bus-outside-react)** - Framework-agnostic event bus, also exported for use without React
+
 ## Documentation
 
 Full API docs for every hook:
